@@ -39,6 +39,18 @@ jobs:
       - name: Télécharger les ventes officielles (DVF)
         run: npm run fetch-data
 
+      # Évite de réinterroger l'annuaire des entreprises pour les milliers de
+      # centrales déjà identifiées le mois précédent.
+      - name: Réutiliser les sociétés déjà identifiées
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: entreprises-${{ github.run_id }}
+          restore-keys: entreprises-
+
+      - name: Télécharger les centrales photovoltaïques (registre national)
+        run: npm run fetch-pv
+
       - name: Construire le site
         run: npm run build
 

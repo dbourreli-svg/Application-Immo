@@ -15,6 +15,10 @@ dist-ssr
 # Données de ventes : régénérées à chaque déploiement par `npm run fetch-data`,
 # donc jamais versionnées (le fichier pèse plusieurs Mo et change en permanence).
 public/data/ventes.json
+public/data/photovoltaique.json
+
+# Correspondances nom d'installation → société, reconstruites au besoin.
+.cache
 
 # Editor directories and files
 .vscode/*

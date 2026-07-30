@@ -103,20 +103,25 @@ function etablissementLocal(societe, codeCommune) {
 }
 
 async function interroger(nom, codeCommune) {
-  const url =
-    `${API}/search?q=${encodeURIComponent(nom)}` +
-    `&code_commune=${encodeURIComponent(codeCommune)}&per_page=5&page=1`;
+  const requete = `${API}/search?q=${encodeURIComponent(nom)}&per_page=5&page=1`;
 
-  let reponse;
-  try {
-    reponse = await recupererJson(url, { essais: 2 });
-  } catch {
-    // Une recherche sans résultat exploitable ne doit pas faire tomber la collecte :
-    // la centrale sera simplement marquée « propriétaire non identifié ».
-    return null;
-  }
+  const chercher = async (url) => {
+    try {
+      return (await recupererJson(url, { essais: 2 }))?.results ?? [];
+    } catch {
+      // Une recherche en échec ne doit pas faire tomber la collecte : la centrale
+      // sera simplement marquée « propriétaire non identifié ».
+      return [];
+    }
+  };
 
-  const resultats = reponse?.results ?? [];
+  // D'abord restreint à la commune de la centrale : c'est le rattachement le plus
+  // sûr, et c'est lui qui permet ensuite de placer le point à une vraie adresse.
+  // Mais beaucoup de sociétés de projet ont leur siège ailleurs (au siège du
+  // groupe), donc si ça ne donne rien on élargit à la France entière — leurs noms
+  // sont uniques, et le contrôle de concordance reste identique.
+  let resultats = await chercher(`${requete}&code_commune=${encodeURIComponent(codeCommune)}`);
+  if (resultats.length === 0) resultats = await chercher(requete);
   let meilleur = null;
 
   for (const societe of resultats) {

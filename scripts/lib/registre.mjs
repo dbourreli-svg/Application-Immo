@@ -124,18 +124,28 @@ export async function telechargerRegistre({ departements, journal = console.log 
 
   let derniereErreur;
   for (const filtre of filtresCandidats(correspondance, departements)) {
-    const url =
-      `${ODRE_BASE}/catalog/datasets/${JEU_DE_DONNEES}/exports/json` +
-      `?where=${encodeURIComponent(filtre)}&limit=-1&timezone=UTC`;
-    try {
-      journal(`Téléchargement du registre avec le filtre : ${filtre}`);
-      const lignes = await recupererJson(url, { essais: 3 });
-      if (!Array.isArray(lignes)) throw new Error('Réponse inattendue (tableau attendu).');
-      journal(`   ${lignes.length} lignes reçues.`);
-      return { lignes, correspondance, filtre, source: url };
-    } catch (erreur) {
-      journal(`   filtre refusé (${erreur.message}) — tentative avec un filtre plus large.`);
-      derniereErreur = erreur;
+    journal(`Téléchargement du registre avec le filtre : ${filtre}`);
+    const base = `${ODRE_BASE}/catalog/datasets/${JEU_DE_DONNEES}/exports/json?where=${encodeURIComponent(filtre)}`;
+
+    // `limit=-1` est la façon documentée de demander l'export complet, mais les
+    // versions successives d'Opendatasoft ne l'acceptent pas toutes : on essaie
+    // l'export nu, qui renvoie déjà tout, avant la forme explicite.
+    for (const url of [base, `${base}&limit=-1`]) {
+      try {
+        const reponse = await recupererJson(url, { essais: 3 });
+        const lignes = Array.isArray(reponse) ? reponse : reponse?.results;
+        if (!Array.isArray(lignes)) throw new Error('Réponse inattendue (tableau attendu).');
+
+        journal(`   ${lignes.length} lignes reçues.`);
+        // Un compte pile sur une puissance de 10 trahit une troncature silencieuse.
+        if ([1000, 10000, 100000].includes(lignes.length)) {
+          journal('   ⚠ compte suspect : la réponse est probablement tronquée par l’API.');
+        }
+        return { lignes, correspondance, filtre, source: url };
+      } catch (erreur) {
+        derniereErreur = erreur;
+        journal(`   refusé (${erreur.message}).`);
+      }
     }
   }
 

@@ -42,7 +42,7 @@ jobs:
       # Évite de réinterroger l'annuaire des entreprises pour les milliers de
       # centrales déjà identifiées le mois précédent.
       - name: Réutiliser les sociétés déjà identifiées
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache
           key: entreprises-${{ github.run_id }}
@@ -50,6 +50,16 @@ jobs:
 
       - name: Télécharger les centrales photovoltaïques (registre national)
         run: npm run fetch-pv
+
+      # Enregistrement séparé et inconditionnel : le premier passage interroge des
+      # milliers de sociétés, ce travail ne doit pas être perdu si une étape
+      # ultérieure échoue.
+      - name: Conserver les sociétés identifiées
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: entreprises-${{ github.run_id }}
 
       - name: Construire le site
         run: npm run build

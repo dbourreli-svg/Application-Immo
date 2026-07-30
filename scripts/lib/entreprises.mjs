@@ -183,7 +183,12 @@ export async function rattacherProprietaires(centrales, { cheminCache, journal =
       if (cache.has(cle)) return;
       appels += 1;
       cache.set(cle, await interroger(centrale.nom, centrale.codeCommune));
-      if (appels % 250 === 0) journal(`   ${appels}/${aChercher.length} recherches effectuées…`);
+      if (appels % 250 === 0) {
+        journal(`   ${appels}/${aChercher.length} recherches effectuées…`);
+        // Le premier passage dure près d'une heure : on enregistre au fil de l'eau
+        // pour qu'un incident en fin de parcours ne fasse pas tout recommencer.
+        await ecrireCache(cheminCache, cache);
+      }
     },
     { concurrence: 4, parSeconde: 6 },
   );

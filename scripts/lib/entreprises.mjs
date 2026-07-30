@@ -166,32 +166,48 @@ async function ecrireCache(chemin, cache) {
  * Complète chaque centrale avec son propriétaire quand il est identifiable.
  * Renvoie le tableau enrichi et quelques compteurs pour le journal.
  */
-export async function rattacherProprietaires(centrales, { cheminCache, journal = console.log }) {
+export async function rattacherProprietaires(
+  centrales,
+  { cheminCache, budgetMs = 30 * 60_000, journal = console.log },
+) {
   const cache = await lireCache(cheminCache);
   const cacheDepart = cache.size;
+  const echeance = Date.now() + budgetMs;
   let appels = 0;
 
   const aChercher = centrales.filter((c) => c.nom && !cache.has(`${c.nom}|${c.codeCommune}`));
   journal(
-    `Identification des propriétaires : ${cache.size} en cache, ${aChercher.length} à rechercher…`,
+    `Identification des propriétaires : ${cache.size} en cache, ${aChercher.length} à rechercher ` +
+      `(budget : ${Math.round(budgetMs / 60_000)} min)…`,
   );
 
-  await enFileLimitee(
+  const { traites } = await enFileLimitee(
     aChercher,
     async (centrale) => {
       const cle = `${centrale.nom}|${centrale.codeCommune}`;
       if (cache.has(cle)) return;
       appels += 1;
       cache.set(cle, await interroger(centrale.nom, centrale.codeCommune));
-      if (appels % 250 === 0) {
+      if (appels % 100 === 0) {
         journal(`   ${appels}/${aChercher.length} recherches effectuées…`);
-        // Le premier passage dure près d'une heure : on enregistre au fil de l'eau
-        // pour qu'un incident en fin de parcours ne fasse pas tout recommencer.
+        // On enregistre au fil de l'eau : ce qui est trouvé est acquis, même si
+        // le passage est interrompu avant la fin.
         await ecrireCache(cheminCache, cache);
       }
     },
-    { concurrence: 4, parSeconde: 6 },
+    // L'API se met à étrangler franchement au-delà de quelques centaines d'appels
+    // soutenus : mieux vaut un débit modeste et régulier qu'un départ rapide suivi
+    // d'attentes de plusieurs secondes par requête.
+    { concurrence: 2, parSeconde: 3, continuer: () => Date.now() < echeance },
   );
+
+  const restants = aChercher.length - traites;
+  if (restants > 0) {
+    journal(
+      `   ⏱ budget épuisé : ${restants} centrales restent à identifier. ` +
+        'Elles le seront à la prochaine mise à jour, le travail déjà fait est conservé.',
+    );
+  }
 
   const enrichies = centrales.map((centrale) => ({
     ...centrale,

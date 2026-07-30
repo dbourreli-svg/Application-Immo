@@ -23,17 +23,25 @@ export async function recupererTexte(url, { essais = 4, delaiInitial = 1500, ent
   let derniereErreur;
 
   for (let essai = 0; essai < essais; essai += 1) {
+    let attenteImposee = null;
+
     try {
       const reponse = await fetch(url, { headers: { 'User-Agent': UA, ...entetes } });
       if (reponse.ok) return await reponse.text();
       // 4xx autre que 429 : inutile de retenter, la requête elle-même est en cause.
       if (reponse.status < 500 && reponse.status !== 429) throw new ErreurHttp(url, reponse.status);
+      // Quand le service dit lui-même combien de temps attendre, on l'écoute :
+      // c'est ce qui évite de s'enfoncer dans l'étranglement en insistant.
+      if (reponse.status === 429) {
+        const entete = Number.parseFloat(reponse.headers.get('retry-after') ?? '');
+        if (Number.isFinite(entete)) attenteImposee = Math.min(entete * 1000, 30_000);
+      }
       derniereErreur = new ErreurHttp(url, reponse.status);
     } catch (erreur) {
       if (erreur instanceof ErreurHttp && erreur.status < 500 && erreur.status !== 429) throw erreur;
       derniereErreur = erreur;
     }
-    if (essai < essais - 1) await attendre(delaiInitial * 2 ** essai);
+    if (essai < essais - 1) await attendre(attenteImposee ?? delaiInitial * 2 ** essai);
   }
 
   throw derniereErreur;
@@ -50,17 +58,27 @@ export async function recupererJson(url, options) {
 
 /**
  * Exécute `traiter` sur chaque élément avec une concurrence bornée et un débit
- * maximal, pour rester sous les quotas des API publiques (7 appels/s côté
- * recherche-entreprises, 50/s côté api-adresse).
+ * maximal, pour rester sous les quotas des API publiques.
+ *
+ * `continuer` permet d'arrêter proprement en cours de route (budget de temps
+ * épuisé) : les éléments non traités gardent simplement `undefined`, et
+ * l'appelant décide quoi en faire. Le nombre d'éléments réellement traités est
+ * renvoyé pour pouvoir le journaliser.
  */
-export async function enFileLimitee(elements, traiter, { concurrence = 4, parSeconde = 6 } = {}) {
+export async function enFileLimitee(
+  elements,
+  traiter,
+  { concurrence = 4, parSeconde = 6, continuer = () => true } = {},
+) {
   const resultats = new Array(elements.length);
   const intervalle = 1000 / parSeconde;
   let index = 0;
   let prochainDepart = 0;
+  let traites = 0;
 
   const ouvrier = async () => {
     while (index < elements.length) {
+      if (!continuer()) return;
       const i = index;
       index += 1;
 
@@ -70,9 +88,10 @@ export async function enFileLimitee(elements, traiter, { concurrence = 4, parSec
       if (depart > maintenant) await attendre(depart - maintenant);
 
       resultats[i] = await traiter(elements[i], i);
+      traites += 1;
     }
   };
 
   await Promise.all(Array.from({ length: Math.min(concurrence, elements.length) }, ouvrier));
-  return resultats;
+  return { resultats, traites };
 }

@@ -90,8 +90,13 @@ const toutes = [...enService, ...projets.map((p) => ({ ...p, statut: 'projet' })
   enrichirEstimations,
 );
 
+// L'annuaire des entreprises étrangle les gros volumes : identifier 2 900 sociétés
+// d'un coup dépasse la durée d'un passage. On s'accorde un budget, on écrit le
+// site avec ce qu'on a, et le reste est repris à la mise à jour suivante grâce au
+// cache — la carte s'enrichit d'un mois sur l'autre au lieu de ne jamais sortir.
 const { centrales } = await rattacherProprietaires(toutes, {
   cheminCache: CACHE_ENTREPRISES,
+  budgetMs: Number.parseInt(process.env.BUDGET_ENTREPRISES_MIN ?? '30', 10) * 60_000,
   journal,
 });
 

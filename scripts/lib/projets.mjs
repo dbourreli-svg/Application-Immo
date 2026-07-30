@@ -74,17 +74,16 @@ async function listerRessourcesCsv(journal) {
   const jeu = await recupererJson(`${DATA_GOUV}/datasets/${JEU_DE_DONNEES}/`);
   const ressources = jeu?.resources ?? [];
 
-  const retenues = ressources.filter((r) => {
-    const titre = reduire(r.title);
-    const estCsv = (r.format ?? '').toLowerCase() === 'csv' || /\.csv($|\?)/i.test(r.url ?? '');
-    const parleDeLaureats = /laureat|retenu|resultat/.test(titre);
-    const parleDeSolaire = /solaire|photovolt|pv|sol|batiment|toiture|innovation|autoconso/.test(titre);
-    return estCsv && parleDeLaureats && parleDeSolaire;
-  });
+  // Les titres de fichiers varient trop d'une publication à l'autre pour servir de
+  // filtre — un premier essai trop restrictif n'en retenait aucun. On prend tous
+  // les CSV et on laisse la reconnaissance des colonnes, puis les filtres
+  // filière / puissance / commune, faire le tri : c'est la partie fiable.
+  const retenues = ressources.filter(
+    (r) => (r.format ?? '').toLowerCase() === 'csv' || /\.csv($|\?)/i.test(r.url ?? ''),
+  );
 
   journal(
-    `   ${ressources.length} fichiers dans le jeu de données, ${retenues.length} retenus ` +
-      '(CSV de lauréats solaires).',
+    `   ${ressources.length} fichiers dans le jeu de données, ${retenues.length} au format CSV.`,
   );
   return retenues;
 }

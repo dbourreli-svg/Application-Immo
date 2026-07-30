@@ -1,0 +1,18 @@
+{
+  "departement": "34",
+  "note": "Le matching se fait sur le nom de la commune (normalisé, sans accents/majuscules) car ce dépôt n'a pas d'accès réseau pour vérifier les codes INSEE officiels via geo.api.gouv.fr. Les codes ci-dessous sont donnés à titre indicatif seulement et ne sont PAS utilisés pour filtrer les données.",
+  "communes": [
+    { "nom": "Lattes", "codeInseeIndicatif": "34129" },
+    { "nom": "Pérols", "codeInseeIndicatif": "34199" },
+    { "nom": "Mauguio", "codeInseeIndicatif": "34154" },
+    { "nom": "Palavas-les-Flots", "codeInseeIndicatif": "34195" },
+    { "nom": "Villeneuve-lès-Maguelone", "codeInseeIndicatif": "34333" },
+    { "nom": "Vic-la-Gardiole", "codeInseeIndicatif": "34327" },
+    { "nom": "Mireval", "codeInseeIndicatif": "34160" },
+    { "nom": "Frontignan", "codeInseeIndicatif": "34108" },
+    { "nom": "Balaruc-les-Bains", "codeInseeIndicatif": "34018" },
+    { "nom": "Sète", "codeInseeIndicatif": "34301" },
+    { "nom": "La Grande-Motte", "codeInseeIndicatif": "34120" },
+    { "nom": "Marseillan", "codeInseeIndicatif": "34147" }
+  ]
+}

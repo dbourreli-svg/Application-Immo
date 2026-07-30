@@ -1,0 +1,42 @@
+:root {
+  --fond: #f5f6f8;
+  --surface: #ffffff;
+  --bordure: #e2e5ea;
+  --texte: #1a1d23;
+  --texte-doux: #656b76;
+  --accent: #1d4ed8;
+  --accent-doux: #eaf0fe;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--texte);
+  background-color: var(--fond);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}

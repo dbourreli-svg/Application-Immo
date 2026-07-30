@@ -50,10 +50,10 @@ ventes publiées et se remet à jour tout seul.
 
 ---
 
-## ⚙️ Si le site n'apparaît pas du tout la première fois
+## ⚙️ À faire une seule fois, au tout début
 
-Normalement l'hébergement s'active tout seul. Si ce n'est pas le cas, faites-le à la main
-(une seule fois) :
+Pour que le site apparaisse en ligne, il faut activer l'hébergement. **Seul le propriétaire
+du dépôt peut le faire** (GitHub ne permet pas de l'automatiser). Ça prend 30 secondes :
 
 1. Sur la page GitHub du projet, cliquez sur **Settings** (Réglages).
 2. Dans le menu de gauche, cliquez sur **Pages**.

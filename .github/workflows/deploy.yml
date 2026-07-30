@@ -42,7 +42,11 @@ jobs:
       - name: Construire le site
         run: npm run build
 
+      # `enablement: true` active GitHub Pages tout seul au premier passage,
+      # ce qui évite d'avoir à le faire à la main dans les réglages du dépôt.
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
